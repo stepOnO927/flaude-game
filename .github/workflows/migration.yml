@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/migration.yml', 'tests/migration.cjs']
+    paths: ['.github/workflows/migration.yml', 'tests/*.cjs', 'play.html', 'index.html']
 permissions:
   contents: read
 jobs:
@@ -15,4 +15,7 @@ jobs:
         with:
           persist-credentials: false
       - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: node tests/roundtrip.cjs
+        env:
+          PW_CHANNEL: chrome
       - run: node tests/migration.cjs https://flaude-simulater.vercel.app/
