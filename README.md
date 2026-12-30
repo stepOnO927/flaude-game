@@ -1,6 +1,10 @@
 # Flaude Simulator · 最后一班
 
-v1.1.0 采用同一份 [play.html](./play.html) 运行网页和离线游戏。网站入口为 [index.html](./index.html)。下载游戏后，用浏览器直接打开 HTML 即可，无需服务器或账号。
+v1.1.1 采用同一份 [play.html](./play.html) 运行网页和离线游戏。网站入口为 [index.html](./index.html)。下载游戏后，用浏览器直接打开 HTML 即可，无需服务器或账号。
+
+## 手册裁定
+
+结案时分别显示用户命中的条款、证据和操作员的流程缺项。虚构规则一把用户消息或历史中的「。」、所列地区、中文系统和拼音等输入法判为违规。手册命中与实际滥用分别展示，例外放行仍然可选。旧存档里的已结案摘要按新规则展示，已发生的历史奖惩不追溯。
 
 ## 迁移存档
 
@@ -25,6 +29,7 @@ v1.1.0 采用同一份 [play.html](./play.html) 运行网页和离线游戏。�
 npm install --no-save --no-package-lock playwright
 npx playwright install chromium
 node tests/roundtrip.cjs
+node tests/verdict.cjs
 ```
 
 可用环境变量 `CHROME_PATH` 指定浏览器可执行文件，`LEGACY_HTML` 指向原版 v1.0.0 游戏 HTML，额外测试真实旧版导出与自动存档升级。`PREVIOUS_HTML` 可指向早期 v2 构建，用于校验新旧 v2 的双向迁移。若已安装 Chrome，可设置 `PW_CHANNEL=chrome`。另有 `node tests/migration.cjs` 用于验证在已安装的 Chrome 中导入与恢复。测试只使用本机临时服务器及隔离的浏览器环境，不接触玩家存档。
