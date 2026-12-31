@@ -1,5 +1,7 @@
 # Flaude Simulator · 最后一班
 
+[官方网站](https://flaude-game.vercel.app/) · [直接游玩](https://flaude-game.vercel.app/play.html)
+
 v1.1.0 采用同一份 [play.html](./play.html) 运行网页和离线游戏。网站入口为 [index.html](./index.html)。下载游戏后，用浏览器直接打开 HTML 即可，无需服务器或账号。
 
 ## 迁移存档
