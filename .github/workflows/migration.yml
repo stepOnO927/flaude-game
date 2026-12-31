@@ -1,6 +1,9 @@
-name: Flaude migration in Chrome
+name: Flaude verdicts and migration in Chrome
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/migration.yml', 'tests/*.cjs', 'play.html', 'index.html']
   push:
     branches: [main]
     paths: ['.github/workflows/migration.yml', 'tests/*.cjs', 'play.html', 'index.html']
@@ -10,12 +13,20 @@ jobs:
   migrate:
     runs-on: ubuntu-latest
     timeout-minutes: 6
+    env:
+      PW_CHANNEL: chrome
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: npm install --no-save --ignore-scripts playwright@1.56.1
-      - run: node tests/roundtrip.cjs
-        env:
-          PW_CHANNEL: chrome
-      - run: node tests/migration.cjs https://flaude-simulater.vercel.app/
+      - name: Check manual verdicts, appeals and timed queue
+        run: node tests/verdict.cjs
+      - name: Check save round trips
+        run: node tests/roundtrip.cjs
+      - name: Check migration against the checked-out game
+        if: github.ref != 'refs/heads/main'
+        run: node tests/migration.cjs
+      - name: Check migration from the live site
+        if: github.ref == 'refs/heads/main'
+        run: node tests/migration.cjs https://flaude-simulater.vercel.app/

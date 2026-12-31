@@ -1,6 +1,10 @@
 # Flaude Simulator · 最后一班
 
-v1.1.0 采用同一份 [play.html](./play.html) 运行网页和离线游戏。网站入口为 [index.html](./index.html)。下载游戏后，用浏览器直接打开 HTML 即可，无需服务器或账号。
+v1.1.1 采用同一份 [play.html](./play.html) 运行网页和离线游戏。网站入口为 [index.html](./index.html)。下载游戏后，用浏览器直接打开 HTML 即可，无需服务器或账号。
+
+## 手册裁定
+
+结案时分别显示用户命中的条款、证据和操作员的流程缺项。虚构规则一把用户消息或历史中的「。」、所列地区、中文系统和拼音等输入法判为违规。手册命中与实际滥用分别展示，例外放行仍然可选。旧存档里的已结案摘要按新规则展示，已发生的历史奖惩不追溯。
 
 ## 迁移存档
 
@@ -17,14 +21,21 @@ v1.1.0 采用同一份 [play.html](./play.html) 运行网页和离线游戏。�
 - 可读取 v1 JSON 及旧版本地存档。旧版 JSON 缺失的中间步骤只能从可用的进度继续。使用新版导出的文件时，目标端也请更新到 1.1.0。
 - 网页与本地 HTML 的浏览器存储可能相互独立。旧离线副本不会自行更新。不要在确认迁移成功前删除原文件或清空浏览器数据。
 
+## 自动回归测试
+
+改动 `play.html`、`index.html`、`tests/*.cjs` 或工作流的 PR 和推送到 `main` 的相应提交都会触发 [Chrome 回归测试](./.github/workflows/migration.yml)。也可在 Actions 中手动运行。裁定测试始终读取本次提交的 `play.html`。迁移测试在 PR 中使用本地文件，在 `main` 上另检查官网与离线版之间的迁移。
+
+单独复测裁定时，安装 Chrome 和 Playwright 后运行 `node tests/verdict.cjs`。测试会分别验证规则一的各类证据和易混淆的反例，遍历固定案件，并以种子 127 生成 10,000 个案件。还会检查结案计数、复核、申诉、限时队列与结算画面。
+
 ## 本地回归测试
 
 在本目录中安装 Playwright，再运行测试。
 
 ```sh
-npm install --no-save --no-package-lock playwright
+npm install --no-save --no-package-lock playwright@1.56.1
 npx playwright install chromium
 node tests/roundtrip.cjs
+node tests/verdict.cjs
 ```
 
 可用环境变量 `CHROME_PATH` 指定浏览器可执行文件，`LEGACY_HTML` 指向原版 v1.0.0 游戏 HTML，额外测试真实旧版导出与自动存档升级。`PREVIOUS_HTML` 可指向早期 v2 构建，用于校验新旧 v2 的双向迁移。若已安装 Chrome，可设置 `PW_CHANNEL=chrome`。另有 `node tests/migration.cjs` 用于验证在已安装的 Chrome 中导入与恢复。测试只使用本机临时服务器及隔离的浏览器环境，不接触玩家存档。
