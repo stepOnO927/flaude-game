@@ -21,12 +21,18 @@ v1.1.1 采用同一份 [play.html](./play.html) 运行网页和离线游戏。�
 - 可读取 v1 JSON 及旧版本地存档。旧版 JSON 缺失的中间步骤只能从可用的进度继续。使用新版导出的文件时，目标端也请更新到 1.1.0。
 - 网页与本地 HTML 的浏览器存储可能相互独立。旧离线副本不会自行更新。不要在确认迁移成功前删除原文件或清空浏览器数据。
 
+## 自动回归测试
+
+改动 `play.html`、`index.html`、`tests/*.cjs` 或工作流的 PR 和推送到 `main` 的相应提交都会触发 [Chrome 回归测试](./.github/workflows/migration.yml)。也可在 Actions 中手动运行。裁定测试始终读取本次提交的 `play.html`。迁移测试在 PR 中使用本地文件，在 `main` 上另检查官网与离线版之间的迁移。
+
+单独复测裁定时，安装 Chrome 和 Playwright 后运行 `node tests/verdict.cjs`。测试会分别验证规则一的各类证据和易混淆的反例，遍历固定案件，并以种子 127 生成 10,000 个案件。还会检查结案计数、复核、申诉、限时队列与结算画面。
+
 ## 本地回归测试
 
 在本目录中安装 Playwright，再运行测试。
 
 ```sh
-npm install --no-save --no-package-lock playwright
+npm install --no-save --no-package-lock playwright@1.56.1
 npx playwright install chromium
 node tests/roundtrip.cjs
 node tests/verdict.cjs

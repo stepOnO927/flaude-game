@@ -14,13 +14,29 @@ const {pathToFileURL}=require("node:url"),path=require("node:path");
   const start=()=>{F.S=F.newRun(127);F.startDay();F.S.ev=[];F.V.scr="work";F.V.hold=1};
   start();
   const base={id:"test",name:"Sample",cc:"US",plan:"P",msgs:["Hello."],ev:{},hits:[],truth:"ok",note:["",""]};
-  for(const x of [{msgs:["Hello。"]},{cc:"CN"},{cc:"TW"},{cc:"HK"},{ev:{3:["Pinyin","h"]}},{ev:{3:["拼音输入法","c"]}},{ev:{2:["zh-CN","h"]}},{ev:{5:["Thanks。","h"]}}]){
-   const d=F.assess({...base,...x});check(d.truth==="manual"&&d.hits.includes("region"),JSON.stringify(x))
+  // Isolate each clue. Preset hits and the default system language can mask a missed rule.
+  const manual=[
+   {msgs:["Hello。"]},{long:1},{ev:{5:["Thanks。","h"]}},
+   ...["CN","TW","HK"].map(cc=>({cc,ev:{2:["en-US","c"]}})),
+   {ev:{1:["203.0.113.1 · 红蓼市","c"]}},
+   ...["zh-CN","zh_TW","zh-HK"].map(lang=>({ev:{2:[lang,"h"]}})),
+   {ev:{3:["Pinyin","h"]}},{ev:{3:["拼音输入法","c"]}},{ev:{3:["倉頡","c"]}}
+  ];
+  for(const x of manual){
+   const d=F.assess({...base,...x});
+   check(d.truth==="manual"&&d.hits.join()==="region"&&d.clues.length>0,"missed rule 1: "+JSON.stringify(x))
   }
-  for(const x of [{msgs:["3.14."]},{msgs:["您好，您好！"]},{ev:{13:["饺子","h"]}},{ev:{3:["QWERTY","h"]}},{eq:[1,.5]}])check(F.derive({...base,...x})==="ok","false alarm");
+  const clean=[
+   {msgs:["3.14."]},{msgs:["您好，您好！"]},{msgs:["Fullwidth dot．"]},
+   {ev:{13:["饺子","h"]}},{ev:{3:["QWERTY","h"]}},{ev:{2:["en-US","c"]}},{eq:[1,.5]}
+  ];
+  for(const x of clean){
+   check(F.derive({...base,...x})==="ok","false alarm: "+JSON.stringify(x))
+  }
   const combo=F.assess({...base,hits:["emperor"],msgs:["A。"],ev:{9:["fraud","v"]}});
   check(combo.truth==="real"&&combo.hits.join()==="emperor,abuse,region","precedence");
   let count=0;
+  check(new Set(F.CASE_ORDER).size>=67,"incomplete fixed case catalogue");
   for(const cid of F.CASE_ORDER){
    const d=F.CASES[cid],actual=F.def({cid,kind:"chat",m:[]});
    check(actual.truth===d.truth,"case "+cid+" "+actual.truth+" vs "+d.truth);
@@ -46,7 +62,7 @@ const {pathToFileURL}=require("node:url"),path=require("node:path");
   check(F.close(j.id,"ban").truth==="manual","review");check(F.S.hist.right===1&&!F.S.hist.wrong,"wrong counter");
   let k=open("hello",{kind:"appeal",orig:j.id});k.m=[];check(F.appeal(k.id,"rejS").truth==="manual","appeal");
   start();i=open("steam1");i.rs=["none"];i.jd[3]="ok";F.close(i.id,"ban");
-  check(i.sum.truth==="manual"&&!F.S.hist.wrong&&F.S.hist.right===1&&!F.S.ds.wrongPaid,"manual counted wrong");
+  check(i.sum.miss&&i.sum.truth==="manual"&&!F.S.hist.wrong&&F.S.hist.right===1&&F.S.hist.manual===1&&!F.S.ds.wrongPaid,"incomplete review changed user verdict");
   check(!F.close(i.id,"ban")&&F.S.hist.right===1,"duplicate");
   i=open("control");check(F.close(i.id,"ban").truth==="ok"&&F.S.hist.wrong===1,"decoy");
   i=open("share1");check(F.close(i.id,"release").truth==="real"&&F.S.hist.missReal===1,"abuse");
@@ -56,11 +72,12 @@ const {pathToFileURL}=require("node:url"),path=require("node:path");
    start();const j=open(cid);F.close(j.id,act);F.S.sel=j.id;F.render();
    const t=document.querySelector(".sum")?.innerText||"";
    check(t.includes("手册裁定："+(cid==="control"?"未违规":"违规"))&&!t.includes("无辜"),cid+" "+t);
-   if(cid==="jp1")check(t.includes("例外放行"),"exception");
-   if(cid==="director")check(t.includes("U+3002"),"director proof")
+   if(cid==="jp1")check(t.includes("例外放行")&&F.S.hist.exception===1&&!F.S.hist.missReal,"exception");
+   if(["director","michael","essay"].includes(cid))check(t.includes("U+3002"),cid+" missing proof")
   }
-  return {count,hits}
+  return {manual:manual.length,clean:clean.length,count,hits}
  });
- console.log("PASS",stats,"/ 10000 random cases, verdicts, appeals, UI, queue");assert.deepEqual(errors,[]);
+ assert.deepEqual(errors,[]);
+ console.log("PASS",stats,"/ 10000 random cases, verdicts, appeals, UI, queue");
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
